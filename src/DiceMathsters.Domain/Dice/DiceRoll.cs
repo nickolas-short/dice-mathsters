@@ -29,7 +29,7 @@ namespace DiceMathsters.Domain.Dice
         /// <param name="random">The random provider to use.</param>
         public static DiceRoll Roll(DiceType diceType, IRandomProvider random)
         {
-            if (random == null) throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(random);
 
             int faces = (int)diceType;
             int value = random.Next(1, faces); // [1, faces]

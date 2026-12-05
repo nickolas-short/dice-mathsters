@@ -28,9 +28,9 @@ namespace DiceMathsters.Domain.Game
         /// </summary>
         public static int Generate(DiceSet diceSet, DifficultyProfile profile, IRandomProvider random)
         {
-            if (diceSet  == null) throw new ArgumentNullException(nameof(diceSet));
-            if (profile  == null) throw new ArgumentNullException(nameof(profile));
-            if (random   == null) throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(diceSet);
+            ArgumentNullException.ThrowIfNull(profile);
+            ArgumentNullException.ThrowIfNull(random);
 
             return Generate(diceSet.Values, profile, random);
         }
@@ -43,8 +43,8 @@ namespace DiceMathsters.Domain.Game
         {
             if (diceValues == null || diceValues.Count == 0)
                 throw new ArgumentException("At least one dice value must be provided.", nameof(diceValues));
-            if (profile == null) throw new ArgumentNullException(nameof(profile));
-            if (random  == null) throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(profile);
+            ArgumentNullException.ThrowIfNull(random);
 
             double geometricMean = ComputeGeometricMean(diceValues, profile.ValueFloor);
 

@@ -1,4 +1,6 @@
-﻿namespace DiceMathsters.Domain.Expressions
+﻿using System.Collections.Generic;
+
+namespace DiceMathsters.Domain.Expressions
 {
     internal class NegatedMathExpression : MathExpression
     {
@@ -13,5 +15,8 @@
         {
             return -expression.Evaluate();
         }
+
+        internal override void CollectOperators(ISet<OperatorType> operators)
+            => expression.CollectOperators(operators);
     }
 }

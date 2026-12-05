@@ -34,9 +34,9 @@ namespace DiceMathsters.Domain.Game
             DiceSet diceSet,
             ValidationRules rules)
         {
-            if (expression == null) throw new ArgumentNullException(nameof(expression));
-            if (diceSet    == null) throw new ArgumentNullException(nameof(diceSet));
-            if (rules      == null) throw new ArgumentNullException(nameof(rules));
+            ArgumentNullException.ThrowIfNull(expression);
+            ArgumentNullException.ThrowIfNull(diceSet);
+            ArgumentNullException.ThrowIfNull(rules);
 
             IReadOnlyList<Token> tokens;
             try
@@ -64,9 +64,9 @@ namespace DiceMathsters.Domain.Game
             DiceSet diceSet,
             ValidationRules rules)
         {
-            if (tokens  == null) throw new ArgumentNullException(nameof(tokens));
-            if (diceSet == null) throw new ArgumentNullException(nameof(diceSet));
-            if (rules   == null) throw new ArgumentNullException(nameof(rules));
+            ArgumentNullException.ThrowIfNull(tokens);
+            ArgumentNullException.ThrowIfNull(diceSet);
+            ArgumentNullException.ThrowIfNull(rules);
 
             // Extract numeric values from the token stream (ignore operators, parens, end).
             var usedNumbers = tokens

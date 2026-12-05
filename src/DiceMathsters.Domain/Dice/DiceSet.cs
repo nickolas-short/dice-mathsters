@@ -33,8 +33,8 @@ namespace DiceMathsters.Domain.Dice
         /// <param name="random">Shared random provider for all rolls.</param>
         public static DiceSet Roll(IEnumerable<DiceType> diceTypes, IRandomProvider random)
         {
-            if (diceTypes == null) throw new ArgumentNullException(nameof(diceTypes));
-            if (random == null)    throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(diceTypes);
+            ArgumentNullException.ThrowIfNull(random);
 
             var rolls = diceTypes
                 .Select(dt => DiceRoll.Roll(dt, random))
@@ -53,7 +53,7 @@ namespace DiceMathsters.Domain.Dice
         /// <param name="rolls">Pre-built DiceRoll instances.</param>
         public static DiceSet FromRolls(IEnumerable<DiceRoll> rolls)
         {
-            if (rolls == null) throw new ArgumentNullException(nameof(rolls));
+            ArgumentNullException.ThrowIfNull(rolls);
 
             var list = rolls.ToList();
             if (list.Count == 0)

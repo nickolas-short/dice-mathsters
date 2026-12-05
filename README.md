@@ -1,11 +1,17 @@
 # 🎲 Dice Mathsters
 
-A multiplayer math game platform for 3–8 classrooms, where students 
-roll polyhedral dice and build mathematical expressions to hit a target 
-number. Designed with Chromebook-friendly deployment in mind.
+A multiplayer math game for grades 3–8, where players roll polyhedral 
+dice and build mathematical expressions to hit a target number.
 
-> **Status:** Core domain library complete. Game loop and multiplayer 
-> networking in active development.
+Two products share one game core:
+
+| Product | Platform | Audience |
+|---|---|---|
+| **Classroom edition** | Blazor web app: Chromebooks for students, web for teachers | Schools, with teacher-run sessions and student progress metrics |
+| **Consumer edition** | Godot (Steam and other platforms) | Players at home, with self-running sessions and basic stats |
+
+> **Status:** Core domain library complete, including end-to-end 
+> submission scoring. Game session model, networking and UIs are next.
 
 ---
 
@@ -18,8 +24,13 @@ number. Designed with Chromebook-friendly deployment in mind.
   (must use all dice, max uses per die, subset allowed)
 - **Difficulty profiles** — swappable profiles controlling target number 
   generation via geometric mean scaling
+- **Configurable operations** — each round can restrict which operators 
+  are allowed (e.g. addition and subtraction only)
 - **EaseOutSine scoring** — near-misses earn meaningful points; scores 
   range from 1–100
+- **Single submission pipeline** — one call parses, checks dice usage and 
+  operators, evaluates and scores a submission, reporting a categorized 
+  reason instead of throwing when the input is bad
 - **Server-authoritative design** — dice rolls and target numbers 
   generated server-side; clients reconstruct state from received values
 - **Deterministic testing** — `IRandomProvider` abstraction allows fully 
@@ -32,12 +43,14 @@ number. Designed with Chromebook-friendly deployment in mind.
 ### Current Repository Structure
 ```
 src/
-├── DiceMathsters.Domain/        # Core game logic, no dependencies
-└── DiceMathsters.Application/   # Handlers (Facade pattern)
+├── DiceMathsters.Domain/             # Core game logic, no dependencies
+├── DiceMathsters.Application/        # Handlers (Facade pattern)
+└── DiceMathsters.Desktop/            # Godot 4 C# project (consumer edition)
 tests/
-└── DiceMathsters.Tests/         # xUnit test suite
+├── DiceMathsters.Domain.Tests/       # xUnit tests for Domain
+└── DiceMathsters.Application.Tests/  # xUnit tests for Application
 tools/
-└── DiceMathsters.TestBench/     # Console playground for functional tests
+└── DiceMathsters.TestBench/          # Console playground for functional tests
 ```
 
 ### Intended Layered Architecture
@@ -49,7 +62,11 @@ The project is being built toward a clean layered architecture:
 | **Domain** | Core game logic, no external dependencies | ✅ Complete |
 | **Application** | Handlers and use cases | 🚧 In Progress |
 | **Infrastructure/Services** | Networking, persistence | 🔲 Planned |
-| **UI** | Student and teacher interfaces | 🔲 Planned |
+| **UI** | Blazor (classroom) and Godot (consumer) clients | 🔲 Planned |
+
+The game session engine will live in the shared core with no networking 
+code, so the same engine can run inside a Godot game (host or solo) or 
+behind the Blazor server. Each product adds only a thin transport layer.
 
 ### Design Patterns in Use
 
@@ -65,16 +82,18 @@ The project is being built toward a clean layered architecture:
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Godot 4.7 .NET edition](https://godotengine.org/) (only to open or run 
+  the Godot project; building it needs only the .NET SDK)
 
 ### Build
 ```bash
-dotnet build
+dotnet build DiceMathsters.slnx
 ```
 
 ### Run Tests
 ```bash
-dotnet test
+dotnet test DiceMathsters.slnx
 ```
 
 Tests also run automatically after each build if using 
@@ -84,21 +103,22 @@ xUnit's Visual Studio runner.
 
 ## ✅ CI
 
-GitHub Actions runs a full build and test suite on every push to `master`.
+GitHub Actions builds the solution and runs the test suite on every push, 
+and on pull requests into `main`.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Game loop (round management, turn timing, player scoring)
-- [ ] Multiplayer networking — targeting web-based deployment for 
-      Chromebook compatibility (likely WebSockets or Blazor)
-- [ ] Teacher dashboard and session configuration
-- [ ] Student-facing UI
+- [x] Submission pipeline (validate, evaluate and score a submission)
+- [ ] Game session model (players, round flow, timing, cumulative scoring)
+- [ ] Classroom edition: Blazor server, teacher dashboard, student UI, 
+      progress metrics
+- [ ] Consumer edition: Godot client with host/join and solo play
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License. See [Creative Commons Attribution-NonCommercial 4.0 International License](https://creativecommons.org/licenses/by-nc/4.0/).
+This project is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International License](https://creativecommons.org/licenses/by-nc/4.0/).
 © 2026 Nickolas Short — free to view and adapt for non-commercial purposes.

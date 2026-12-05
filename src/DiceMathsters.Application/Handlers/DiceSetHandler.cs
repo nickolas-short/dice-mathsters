@@ -32,8 +32,8 @@ namespace DiceMathsters.Application.Handlers
         /// <param name="random">The random provider to use for all rolls.</param>
         public static DiceSet Roll(IEnumerable<DiceType> diceTypes, IRandomProvider random)
         {
-            if (diceTypes == null) throw new ArgumentNullException(nameof(diceTypes));
-            if (random    == null) throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(diceTypes);
+            ArgumentNullException.ThrowIfNull(random);
 
             return DiceSet.Roll(diceTypes, random);
         }
@@ -45,7 +45,7 @@ namespace DiceMathsters.Application.Handlers
         /// <param name="random">The random provider to use for all rolls.</param>
         public static DiceSet RollStandard(IRandomProvider random)
         {
-            if (random == null) throw new ArgumentNullException(nameof(random));
+            ArgumentNullException.ThrowIfNull(random);
 
             return DiceSet.RollStandard(random);
         }
@@ -59,7 +59,7 @@ namespace DiceMathsters.Application.Handlers
         /// </param>
         public static DiceSet FromServerMessage(IEnumerable<(DiceType DiceType, int Value)> message)
         {
-            if (message == null) throw new ArgumentNullException(nameof(message));
+            ArgumentNullException.ThrowIfNull(message);
 
             var rolls = message
                 .Select(m => DiceRoll.FromValue(m.DiceType, m.Value))

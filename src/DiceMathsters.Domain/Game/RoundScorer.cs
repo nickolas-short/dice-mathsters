@@ -41,6 +41,8 @@ namespace DiceMathsters.Domain.Game
         {
             if (target < 1)
                 throw new ArgumentOutOfRangeException(nameof(target), "Target must be at least 1.");
+            if (double.IsNaN(result))
+                throw new ArgumentOutOfRangeException(nameof(result), "Result must be a number.");
 
             double distance = Math.Abs(result - target);
 

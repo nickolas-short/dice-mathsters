@@ -28,6 +28,9 @@ namespace DiceMathsters.Domain.Tests.Expressions
         [InlineData("-(2 + (3 + 4))", -9)]
         [InlineData("-2(3)", -6)]
         [InlineData("-(2)(3)", -6)]
+        [InlineData("5*-2", -10)]
+        [InlineData("5*(-2)", -10)]
+        [InlineData("5/-2", -2.5)]
         public void ExpressionBuilder_Unary(string expressionString, double expected)
         {
             EvaluateAndAssert(expressionString, expected);
