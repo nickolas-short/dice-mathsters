@@ -63,13 +63,16 @@ namespace DiceMathsters.Domain.Game
 
         /// <summary>Creates an accepted, scored result.</summary>
         public static SubmissionResult Ok(string expression, double value, int score)
-            => new(expression ?? throw new ArgumentNullException(nameof(expression)),
-                   SubmissionFailure.None, null, value, score);
+        {
+            ArgumentNullException.ThrowIfNull(expression);
+
+            return new(expression, SubmissionFailure.None, null, value, score);
+        }
 
         /// <summary>Creates a rejected result, scored as <see cref="RoundScorer.InvalidScore"/>.</summary>
         public static SubmissionResult Fail(string expression, SubmissionFailure failure, string reason)
         {
-            if (expression == null) throw new ArgumentNullException(nameof(expression));
+            ArgumentNullException.ThrowIfNull(expression);
             if (failure == SubmissionFailure.None)
                 throw new ArgumentException("A failed result needs a failure category.", nameof(failure));
             if (string.IsNullOrWhiteSpace(reason))

@@ -50,11 +50,16 @@ namespace DiceMathsters.Domain.Game
             DifficultyProfile profile,
             AllowedOperations operations)
         {
-            Dice = dice ?? throw new ArgumentNullException(nameof(dice));
+            ArgumentNullException.ThrowIfNull(dice);
+            ArgumentNullException.ThrowIfNull(rules);
+            ArgumentNullException.ThrowIfNull(profile);
+            ArgumentNullException.ThrowIfNull(operations);
+
+            Dice = dice;
             Target = target;
-            Rules = rules ?? throw new ArgumentNullException(nameof(rules));
-            Profile = profile ?? throw new ArgumentNullException(nameof(profile));
-            Operations = operations ?? throw new ArgumentNullException(nameof(operations));
+            Rules = rules;
+            Profile = profile;
+            Operations = operations;
         }
     }
 }

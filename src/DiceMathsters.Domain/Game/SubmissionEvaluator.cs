@@ -25,8 +25,8 @@ namespace DiceMathsters.Domain.Game
         /// <exception cref="ArgumentNullException">Thrown if either argument is null.</exception>
         public static SubmissionResult Evaluate(string expression, RoundSetup round)
         {
-            if (expression == null) throw new ArgumentNullException(nameof(expression));
-            if (round      == null) throw new ArgumentNullException(nameof(round));
+            ArgumentNullException.ThrowIfNull(expression);
+            ArgumentNullException.ThrowIfNull(round);
 
             // 1. Syntax: tokenize and build the expression tree.
             IReadOnlyList<Token> tokens;
