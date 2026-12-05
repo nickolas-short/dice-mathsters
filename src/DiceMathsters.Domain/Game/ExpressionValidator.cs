@@ -92,7 +92,13 @@ namespace DiceMathsters.Domain.Game
             // Consume a slot for each number appearing in the expression.
             foreach (int number in usedNumbers)
             {
-                if (!slotQueues.TryGetValue(number, out var queue) || queue.Count == 0)
+                if (!slotQueues.TryGetValue(number, out var queue))
+                {
+                    return ValidationResult.Fail(
+                        $"The value {number} was not rolled.");
+                }
+
+                if (queue.Count == 0)
                 {
                     return ValidationResult.Fail(
                         $"The value {number} was used more times than the rolled dice permit.");

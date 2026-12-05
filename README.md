@@ -10,8 +10,8 @@ Two products share one game core:
 | **Classroom edition** | Blazor web app: Chromebooks for students, web for teachers | Schools, with teacher-run sessions and student progress metrics |
 | **Consumer edition** | Godot (Steam and other platforms) | Players at home, with self-running sessions and basic stats |
 
-> **Status:** Core domain library complete, including end-to-end 
-> submission scoring. Game session model, networking and UIs are next.
+> **Status:** Core domain library and game session engine complete. 
+> Networking and UIs are next.
 
 ---
 
@@ -111,7 +111,8 @@ and on pull requests into `main`.
 ## 🗺️ Roadmap
 
 - [x] Submission pipeline (validate, evaluate and score a submission)
-- [ ] Game session model (players, round flow, timing, cumulative scoring)
+- [x] Game session engine (players, round flow, timing, cumulative scoring);
+      see [docs/design/round-flow.md](docs/design/round-flow.md)
 - [ ] Classroom edition: Blazor server, teacher dashboard, student UI, 
       progress metrics
 - [ ] Consumer edition: Godot client with host/join and solo play

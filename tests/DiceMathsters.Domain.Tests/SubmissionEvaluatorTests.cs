@@ -104,6 +104,24 @@ namespace DiceMathsters.Domain.Tests.Game
             Assert.Equal(RoundScorer.InvalidScore, result.Score);
         }
 
+        [Fact]
+        public void ValueNotRolled_SaysSo()
+        {
+            var result = SubmissionEvaluator.Evaluate(
+                "99", Round(ValidationRules.SubsetAllowed, AllowedOperations.Standard));
+
+            Assert.Equal("The value 99 was not rolled.", result.FailureReason);
+        }
+
+        [Fact]
+        public void ValueOverused_SaysSo()
+        {
+            var result = SubmissionEvaluator.Evaluate(
+                "2+2", Round(ValidationRules.SubsetAllowed, AllowedOperations.Standard));
+
+            Assert.Contains("used more times", result.FailureReason);
+        }
+
         // ================================================================
         //  Allowed operations
         // ================================================================
