@@ -1,6 +1,8 @@
 using DiceMathsters.Application.Handlers;
 using DiceMathsters.Domain.Game;
 using DiceMathsters.Domain.Random;
+using DiceMathsters.Domain.Session;
+using DiceMathsters.Domain.Time;
 
 // Informal scratchpad for manual exploration. Not part of the production system.
 namespace DiceMathsters.Testbench
@@ -148,6 +150,77 @@ namespace DiceMathsters.Testbench
                     Console.WriteLine($"  '{expr}'");
                     Console.WriteLine($"    {result}");
                 }
+            }
+
+            Section("Game Session (scripted Blitz game)");
+            {
+                // Fixed dice (2, 3, 4, 5, 6, 10) and target 9 every round, and a
+                // manual clock, so the script plays out the same way every run.
+                var clock    = new ManualClock();
+                var settings = SessionSettings.Blitz with
+                {
+                    DiceRules = ValidationRules.SubsetAllowed,
+                    Length    = GameLength.Rounds(2),
+                };
+                var session = new GameSession(settings, new FixedRandomProvider(2, 3, 4, 5, 6, 10, 9), clock);
+                var start   = clock.UtcNow;
+
+                // Advance the clock to a point in the game, apply timers, and
+                // print whatever events came out, the way a transport layer would.
+                void At(int seconds, string action, Action command)
+                {
+                    clock.Advance(start.AddSeconds(seconds) - clock.UtcNow);
+                    session.Tick();
+                    Console.WriteLine($"  [{seconds,3}s] {action}");
+                    command();
+                    PrintEvents(session, start);
+                }
+
+                At(0,   "Ann and Bob join",            () => { session.AddPlayer("ann", "Ann"); session.AddPlayer("bob", "Bob"); });
+                At(0,   "Host starts the game",        session.Start);
+                At(5,   "Ann submits 4+6 (near miss)", () => session.Submit("ann", "4+6"));
+                At(8,   "Bob submits 4 @ 5 (typo)",    () => session.Submit("bob", "4 @ 5"));
+                At(12,  "Ann submits 4+5 (exact!)",    () => session.Submit("ann", "4+5"));
+                At(14,  "Bob submits 4+5 in grace",    () => session.Submit("bob", "4+5"));
+                At(15,  "Tick: grace window closes",   session.Tick);
+                At(20,  "Host starts round 2",         session.NextRound);
+                At(30,  "Ann submits 2+3",             () => session.Submit("ann", "2+3"));
+                At(80,  "Tick: round 2 timer expires", session.Tick);
+                At(85,  "Host advances",               session.NextRound);
+
+                // Not possible from outside Domain, because SessionEvent's
+                // constructor is internal:
+                //   record MyEvent : SessionEvent;   // error CS0122
+            }
+        }
+
+        static void PrintEvents(GameSession session, DateTimeOffset start)
+        {
+            string T(DateTimeOffset? t) => t is { } v ? $"{(v - start).TotalSeconds:0}s" : "none";
+
+            foreach (var e in session.TakeEvents())
+            {
+                // Pattern matching on the concrete event type, as a transport layer would.
+                string text = e switch
+                {
+                    PlayerJoined j    => $"PlayerJoined     {j.Name}",
+                    PlayerLeft l      => $"PlayerLeft       {l.PlayerId}",
+                    RoundStarted r    => $"RoundStarted     round {r.RoundNumber}, dice [{string.Join(", ", r.Setup.Dice.Values)}], target {r.Setup.Target}, ends at {T(r.EndsAt)}",
+                    PlayerSubmitted s => $"PlayerSubmitted  {s.PlayerId}: '{s.Submission.Result.Expression}' -> " +
+                                         (s.Submission.Result.IsValid
+                                             ? $"{s.Submission.Result.Value}, score {s.Submission.Result.Score} + bonus {s.Submission.SpeedBonus} = {s.Submission.Total}"
+                                             : $"invalid ({s.Submission.Result.Failure})"),
+                    PlayerFinished f  => $"PlayerFinished   {f.PlayerId}",
+                    TargetHit h       => $"TargetHit        {h.PlayerId}; round now ends at {T(h.RoundEndsAt)}",
+                    RoundEnded re     => $"RoundEnded       round {re.Result.RoundNumber} ({re.Result.EndReason}), final: {re.IsFinalRound}; " +
+                                         string.Join(", ", re.Result.Players.Select(p =>
+                                             p.Counts ? $"{p.PlayerId} {p.Total}" : $"{p.PlayerId} no answer (doesn't count)")),
+                    GameFinished g    => "GameFinished     standings: " +
+                                         string.Join(", ", g.Standings.Select(s =>
+                                             $"{s.Name} {s.TotalPoints} pts over {s.RoundsCounted} round(s), avg {s.AverageScore:0.#}")),
+                    _                 => e.ToString(),
+                };
+                Console.WriteLine($"           -> {text}");
             }
         }
 
