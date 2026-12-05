@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace DiceMathsters.Domain.Expressions
 {
@@ -29,6 +30,13 @@ namespace DiceMathsters.Domain.Expressions
                 OperatorType.Power => Math.Pow(resA, resB),
                 _ => throw new NotImplementedException()
             };
+        }
+
+        internal override void CollectOperators(ISet<OperatorType> operators)
+        {
+            operators.Add(type);
+            opA.CollectOperators(operators);
+            opB.CollectOperators(operators);
         }
     }
 }

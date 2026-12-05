@@ -1,0 +1,11 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DiceMathsters.Domain\DiceMathsters.Domain.csproj" />
+    <ProjectReference Include="..\DiceMathsters.Application\DiceMathsters.Application.csproj" />
+  </ItemGroup>
+</Project>

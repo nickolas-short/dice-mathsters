@@ -116,6 +116,39 @@ namespace DiceMathsters.Testbench
                 Console.WriteLine($"  Valid:       {validation.IsValid}");
                 Console.WriteLine($"  Score:       {exprScore}");
             }
+
+            Section("Submission Pipeline");
+            {
+                var round = RoundSetupHandler.Setup(
+                    DifficultyProfile.Standard,
+                    ValidationRules.SubsetAllowed,
+                    AllowedOperations.Standard,
+                    random);
+
+                var v = round.Dice.Values;
+                Console.WriteLine($"  Dice values: {string.Join(", ", v)}");
+                Console.WriteLine($"  Target:      {round.Target}");
+                Console.WriteLine($"  Operations:  Standard (no exponentiation), dice subset allowed");
+                Console.WriteLine();
+
+                var submissions = new[]
+                {
+                    string.Join(" + ", v),
+                    $"{v[0]} * {v[1]} + {v[2]}",
+                    $"{v[4]} * -{v[0]}",
+                    $"{v[1]} ^ {v[0]}",
+                    $"{v[5]} / ({v[0]} - {v[0]})",
+                    $"{v[0]} +",
+                    "99",
+                };
+
+                foreach (var expr in submissions)
+                {
+                    var result = SubmitExpressionHandler.Submit(expr, round);
+                    Console.WriteLine($"  '{expr}'");
+                    Console.WriteLine($"    {result}");
+                }
+            }
         }
 
         // ----------------------------------------------------------------

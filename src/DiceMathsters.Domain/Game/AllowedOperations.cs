@@ -1,4 +1,6 @@
 ﻿using System;
+using DiceMathsters.Domain.Expressions;
+
 namespace DiceMathsters.Domain.Game
 {
     /// <summary>
@@ -51,6 +53,20 @@ namespace DiceMathsters.Domain.Game
             Division = division;
             Exponentiation = exponentiation;
         }
+
+        /// <summary>
+        /// Whether the given binary operator is permitted. Unary negation
+        /// (e.g. <c>5 * -2</c>) is not a binary operator and is always permitted.
+        /// </summary>
+        public bool IsAllowed(OperatorType op) => op switch
+        {
+            OperatorType.Add      => Addition,
+            OperatorType.Subtract => Subtraction,
+            OperatorType.Multiply => Multiplication,
+            OperatorType.Divide   => Division,
+            OperatorType.Power    => Exponentiation,
+            _ => throw new ArgumentOutOfRangeException(nameof(op), op, "Unknown operator.")
+        };
 
         // ----------------------------------------------------------------
         //  Built-in presets
