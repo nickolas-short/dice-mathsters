@@ -150,6 +150,7 @@ namespace DiceMathsters.Domain.Session
     [JsonDerivedType(typeof(RoundStarted),    "roundStarted")]
     [JsonDerivedType(typeof(PlayerSubmitted), "playerSubmitted")]
     [JsonDerivedType(typeof(PlayerFinished),  "playerFinished")]
+    [JsonDerivedType(typeof(SubmissionReceived), "submissionReceived")]
     [JsonDerivedType(typeof(TargetHit),       "targetHit")]
     [JsonDerivedType(typeof(RoundEnded),      "roundEnded")]
     [JsonDerivedType(typeof(GameFinished),    "gameFinished")]
@@ -175,6 +176,14 @@ namespace DiceMathsters.Domain.Session
 
     /// <summary>A player made a submission.</summary>
     public sealed record PlayerSubmitted(string PlayerId, ScoredSubmission Submission) : SessionEvent;
+
+    /// <summary>
+    /// The public form of <see cref="PlayerSubmitted"/>: a player made a
+    /// submission, without revealing what it was. The engine never raises
+    /// this; event visibility rules send it to other players in place of
+    /// <see cref="PlayerSubmitted"/> so they cannot copy the answer.
+    /// </summary>
+    public sealed record SubmissionReceived(string PlayerId) : SessionEvent;
 
     /// <summary>A player locked in their answer for the round.</summary>
     public sealed record PlayerFinished(string PlayerId) : SessionEvent;

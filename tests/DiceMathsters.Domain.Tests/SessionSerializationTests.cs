@@ -342,7 +342,8 @@ namespace DiceMathsters.Domain.Tests.Session
         {
             var kinds = AllEventKinds().Select(e => e.GetType()).Distinct().ToList();
             var all = typeof(SessionEvent).Assembly.GetTypes()
-                .Where(t => t.IsSubclassOf(typeof(SessionEvent)) && !t.IsAbstract);
+                .Where(t => t.IsSubclassOf(typeof(SessionEvent)) && !t.IsAbstract)
+                .Where(t => t != typeof(SubmissionReceived));   // made by visibility rules, not the engine
 
             Assert.All(all, t => Assert.Contains(t, kinds));
         }
@@ -354,6 +355,7 @@ namespace DiceMathsters.Domain.Tests.Session
             var json = SessionJson.Serialize(events);
 
             var back = SessionJson.DeserializeEvents(json);
+            Assert.Equal(new SubmissionReceived("ann"), SessionJson.DeserializeEvent(SessionJson.Serialize(new SubmissionReceived("ann"))));
 
             Assert.Equal(events.Select(e => e.GetType()), back.Select(e => e.GetType()));
             Assert.Equal(json, SessionJson.Serialize(back));

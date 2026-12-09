@@ -158,7 +158,9 @@ namespace DiceMathsters.Application.Tests
 
             clock.Advance(TimeSpan.FromSeconds(60));
 
-            Assert.IsType<RoundEnded>(Assert.Single(svc.Tick()));
+            var message = Assert.Single(svc.Tick());
+            Assert.Equal(Audience.Everyone, message.To);
+            Assert.IsType<RoundEnded>(message.Event);
         }
 
         // ================================================================
@@ -313,7 +315,7 @@ namespace DiceMathsters.Application.Tests
         }
 
         [Fact]
-        public void CommandResult_SerializesForClients()
+        public void CommandResult_RoundTripsThroughJson()
         {
             var (svc, _) = NewService(Blitz(), "ann");
             svc.Handle(new StartGameCommand());
@@ -325,6 +327,8 @@ namespace DiceMathsters.Application.Tests
             Assert.Equal(CommandStatus.Accepted, back.Status);
             Assert.Equal(83, back.Submission!.Result.Score);
             Assert.IsType<PlayerSubmitted>(Assert.Single(back.Events));
+            Assert.Equal(3, back.Messages.Count);
+            Assert.IsType<SubmissionReceived>(back.Messages.Single(m => m.To.Kind == AudienceKind.OtherPlayers).Event);
             Assert.Contains("\"status\":\"accepted\"", json);
         }
 

@@ -45,6 +45,20 @@ edition (Blazor) and the consumer edition (Godot/Steam).
   Events from timers that fell due are returned even when the command is
   rejected. Calls are serialized with a lock, and state is read through
   `Query`.
+- **Who sees what** is a game rule, so it lives in the Application layer
+  (`EventVisibility`), shared by every transport. `CommandResult.Messages`
+  holds each event addressed to an `Audience`: `Everyone`, `Host`, one
+  `Player`, or `OtherPlayers`. During a round a player's expression goes only
+  to them and the host; other players get `SubmissionReceived` (who
+  submitted, not what). Round results and standings currently go to everyone;
+  the teacher's leaderboard visibility setting will narrow them later.
+  `CommandResult.Events` is the unfiltered list, for logs.
+- **Transport** owns connections: it maps audiences to SignalR connections
+  or Godot peers and delivers messages. It decides nothing about content. A
+  Godot host who also plays should receive only the player messages.
+- **Catch-up:** `GameSessionService.GetView(viewer)` returns a `SessionView`
+  of what a player (or the host) may see right now. Send it on join or
+  reconnect; events keep the client current after that.
 - **Authorization** (only the host may start the game, a player may only
   submit as themselves) is the transport's job, not the service's.
 - **Snapshots:** `GameSession.ToSnapshot()` captures the whole session
@@ -55,6 +69,8 @@ edition (Blazor) and the consumer edition (Godot/Steam).
   after restoring. The random generator's state is not stored; restored
   sessions roll new rounds with the provider they are given. Snapshots carry
   a format `Version`, and restoring checks that the snapshot is consistent.
+  A snapshot holds every player's answers, so it stays on the server (saving,
+  crash recovery, handing over to another host) and is never sent to clients.
 - **JSON:** `SessionJson` (Domain) reads and writes snapshots, events and
   commands with `System.Text.Json`: camelCase names, enums as names, and a
   `"type"` discriminator on events and commands. Clients use the same

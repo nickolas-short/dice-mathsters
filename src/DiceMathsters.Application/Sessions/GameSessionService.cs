@@ -12,8 +12,8 @@ namespace DiceMathsters.Application.Sessions
     /// <remarks>
     /// <para>
     /// A transport (the classroom server, or a Godot host) turns network or UI
-    /// input into commands, calls <see cref="Handle"/>, and forwards the
-    /// returned events. Unlike the engine, <see cref="Handle"/> never throws
+    /// input into commands, calls <see cref="Handle"/>, and delivers the
+    /// returned <see cref="CommandResult.Messages"/> to their audiences. Unlike the engine, <see cref="Handle"/> never throws
     /// for a bad command: commands arrive from outside, so a host command in
     /// the wrong state comes back as <see cref="CommandStatus.Rejected"/>
     /// rather than an exception.
@@ -95,9 +95,9 @@ namespace DiceMathsters.Application.Sessions
             }
         }
 
-        /// <summary>Applies due timers and returns the events they raised.
+        /// <summary>Applies due timers and returns the messages for the events they raised.
         /// Shorthand for handling a <see cref="TickCommand"/>.</summary>
-        public IReadOnlyList<SessionEvent> Tick() => Handle(new TickCommand()).Events;
+        public IReadOnlyList<SessionMessage> Tick() => Handle(new TickCommand()).Messages;
 
         // ----------------------------------------------------------------
         //  State
@@ -115,7 +115,23 @@ namespace DiceMathsters.Application.Sessions
                 return read(_session);
         }
 
-        /// <summary>Captures the whole session; see <see cref="GameSession.ToSnapshot"/>.</summary>
+        /// <summary>
+        /// What <paramref name="viewer"/> may see of the session right now. Send it
+        /// to a player who joins or reconnects so they can catch up.
+        /// </summary>
+        public SessionView GetView(Viewer viewer)
+        {
+            ArgumentNullException.ThrowIfNull(viewer);
+            lock (_gate)
+                return SessionView.Create(_session, viewer);
+        }
+
+        /// <summary>
+        /// Captures the whole session; see <see cref="GameSession.ToSnapshot"/>.
+        /// The snapshot holds every player's answers, so it is for saving the
+        /// game or handing it to another host, not for sending to clients
+        /// (use <see cref="GetView"/> for that).
+        /// </summary>
         public GameSessionSnapshot ToSnapshot()
         {
             lock (_gate)
@@ -168,14 +184,21 @@ namespace DiceMathsters.Application.Sessions
             var rejection = status == PlayerActionStatus.UnknownPlayer
                 ? CommandRejection.UnknownPlayer
                 : CommandRejection.PlayerActionRefused;
-            return new CommandResult(CommandStatus.Rejected, rejection, Describe(status), status, null, _session.TakeEvents());
+            return Result(CommandStatus.Rejected, rejection, Describe(status), status, null);
         }
 
         private CommandResult Accepted(PlayerActionStatus? status = null, ScoredSubmission? submission = null)
-            => new(CommandStatus.Accepted, CommandRejection.None, null, status, submission, _session.TakeEvents());
+            => Result(CommandStatus.Accepted, CommandRejection.None, null, status, submission);
 
         private CommandResult Rejected(CommandRejection rejection, string error)
-            => new(CommandStatus.Rejected, rejection, error, null, null, _session.TakeEvents());
+            => Result(CommandStatus.Rejected, rejection, error, null, null);
+
+        private CommandResult Result(CommandStatus status, CommandRejection rejection, string? error,
+            PlayerActionStatus? playerStatus, ScoredSubmission? submission)
+        {
+            var events = _session.TakeEvents();
+            return new CommandResult(status, rejection, error, playerStatus, submission, events, EventVisibility.Route(events));
+        }
 
         private static string Describe(PlayerActionStatus status) => status switch
         {
