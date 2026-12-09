@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace DiceMathsters.Domain.Game
 {
@@ -51,9 +52,14 @@ namespace DiceMathsters.Domain.Game
         /// <see cref="RoundScorer.InvalidScore"/>.</summary>
         public int Score { get; }
 
+        [JsonConstructor]
         private SubmissionResult(string expression, SubmissionFailure failure,
             string? failureReason, double? value, int score)
         {
+            ArgumentNullException.ThrowIfNull(expression);
+            if ((failure == SubmissionFailure.None) != value.HasValue)
+                throw new ArgumentException("A valid result needs a value, and a failed one must not have one.", nameof(value));
+
             Expression    = expression;
             Failure       = failure;
             FailureReason = failureReason;

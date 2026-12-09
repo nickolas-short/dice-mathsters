@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using DiceMathsters.Domain.Game;
 
 namespace DiceMathsters.Domain.Session
@@ -138,6 +139,21 @@ namespace DiceMathsters.Domain.Session
     /// Something that happened in a session. A transport layer collects these
     /// with <see cref="GameSession.TakeEvents"/> and decides who should see each.
     /// </summary>
+    /// <remarks>
+    /// Serializable with <see cref="SessionJson"/>. Each event carries a
+    /// <c>"type"</c> discriminator, so serialize it as <see cref="SessionEvent"/>
+    /// (not as its concrete type) to keep the discriminator in the JSON.
+    /// </remarks>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+    [JsonDerivedType(typeof(PlayerJoined),    "playerJoined")]
+    [JsonDerivedType(typeof(PlayerLeft),      "playerLeft")]
+    [JsonDerivedType(typeof(RoundStarted),    "roundStarted")]
+    [JsonDerivedType(typeof(PlayerSubmitted), "playerSubmitted")]
+    [JsonDerivedType(typeof(PlayerFinished),  "playerFinished")]
+    [JsonDerivedType(typeof(SubmissionReceived), "submissionReceived")]
+    [JsonDerivedType(typeof(TargetHit),       "targetHit")]
+    [JsonDerivedType(typeof(RoundEnded),      "roundEnded")]
+    [JsonDerivedType(typeof(GameFinished),    "gameFinished")]
     public abstract record SessionEvent
     {
         // Internal so only the engine (Domain) can define event types;
@@ -160,6 +176,14 @@ namespace DiceMathsters.Domain.Session
 
     /// <summary>A player made a submission.</summary>
     public sealed record PlayerSubmitted(string PlayerId, ScoredSubmission Submission) : SessionEvent;
+
+    /// <summary>
+    /// The public form of <see cref="PlayerSubmitted"/>: a player made a
+    /// submission, without revealing what it was. The engine never raises
+    /// this; event visibility rules send it to other players in place of
+    /// <see cref="PlayerSubmitted"/> so they cannot copy the answer.
+    /// </summary>
+    public sealed record SubmissionReceived(string PlayerId) : SessionEvent;
 
     /// <summary>A player locked in their answer for the round.</summary>
     public sealed record PlayerFinished(string PlayerId) : SessionEvent;

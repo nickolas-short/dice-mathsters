@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using DiceMathsters.Domain.Random;
 
 namespace DiceMathsters.Domain.Dice
@@ -20,8 +21,13 @@ namespace DiceMathsters.Domain.Dice
         /// <summary>The integer values of each roll, in roll order.</summary>
         public IReadOnlyList<int> Values => _rolls.Select(r => r.Value).ToList();
 
+        [JsonConstructor]
         private DiceSet(IReadOnlyList<DiceRoll> rolls)
         {
+            ArgumentNullException.ThrowIfNull(rolls);
+            if (rolls.Count == 0 || rolls.Any(r => r == null))
+                throw new ArgumentException("At least one roll must be provided, and none may be null.", nameof(rolls));
+
             _rolls = rolls;
         }
 

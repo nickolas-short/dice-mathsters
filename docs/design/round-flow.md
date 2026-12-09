@@ -7,8 +7,10 @@ edition (Blazor) and the consumer edition (Godot/Steam).
 > questions are listed at the end.
 >
 > Implemented in `src/DiceMathsters.Domain/Session/` (`GameSession`,
-> `SessionSettings`). Not implemented yet: placement points and leaderboard
-> visibility (presentation concerns), and serializing session state.
+> `SessionSettings`, snapshots and JSON) and
+> `src/DiceMathsters.Application/Sessions/` (`GameSessionService` and
+> commands). Not implemented yet: placement points and leaderboard
+> visibility (presentation concerns).
 
 ## Engine model
 
@@ -30,6 +32,50 @@ edition (Blazor) and the consumer edition (Godot/Steam).
   the same id restores them.
 - **No host** (e.g. Steam solo play): set `AutoAdvanceAfter` so the review
   moves on by itself.
+
+## Application layer and persistence
+
+- **`GameSessionService`** (Application) wraps one `GameSession` and is what a
+  transport talks to. It takes **commands** (`AddPlayerCommand`,
+  `StartGameCommand`, `SubmitExpressionCommand`, `TickCommand`, …) through a
+  single `Handle` call and returns a `CommandResult`: accepted or rejected,
+  why, the scored submission if any, and every event raised. It never
+  throws for a bad command, because commands come from outside: a host
+  command in the wrong state is a `Rejected` result with `InvalidState`.
+  Events from timers that fell due are returned even when the command is
+  rejected. Calls are serialized with a lock, and state is read through
+  `Query`.
+- **Who sees what** is a game rule, so it lives in the Application layer
+  (`EventVisibility`), shared by every transport. `CommandResult.Messages`
+  holds each event addressed to an `Audience`: `Everyone`, `Host`, one
+  `Player`, or `OtherPlayers`. During a round a player's expression goes only
+  to them and the host; other players get `SubmissionReceived` (who
+  submitted, not what). Round results and standings currently go to everyone;
+  the teacher's leaderboard visibility setting will narrow them later.
+  `CommandResult.Events` is the unfiltered list, for logs.
+- **Transport** owns connections: it maps audiences to SignalR connections
+  or Godot peers and delivers messages. It decides nothing about content. A
+  Godot host who also plays should receive only the player messages.
+- **Catch-up:** `GameSessionService.GetView(viewer)` returns a `SessionView`
+  of what a player (or the host) may see right now. Send it on join or
+  reconnect; events keep the client current after that.
+- **Authorization** (only the host may start the game, a player may only
+  submit as themselves) is the transport's job, not the service's.
+- **Snapshots:** `GameSession.ToSnapshot()` captures the whole session
+  (settings, players, finished rounds, the round in progress with every
+  submission, timers, pending events) as a `GameSessionSnapshot`, and
+  `GameSession.Restore` rebuilds it. Timers are absolute times, so a round
+  that should have ended while stored ends on the first command or tick
+  after restoring. The random generator's state is not stored; restored
+  sessions roll new rounds with the provider they are given. Snapshots carry
+  a format `Version`, and restoring checks that the snapshot is consistent.
+  A snapshot holds every player's answers, so it stays on the server (saving,
+  crash recovery, handing over to another host) and is never sent to clients.
+- **JSON:** `SessionJson` (Domain) reads and writes snapshots, events and
+  commands with `System.Text.Json`: camelCase names, enums as names, and a
+  `"type"` discriminator on events and commands. Clients use the same
+  options, so both sides agree on the shape. Invalid data (a d6 showing 9,
+  a missing field) is reported as a `JsonException`.
 
 ## Round lifecycle
 
