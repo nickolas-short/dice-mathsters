@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 using DiceMathsters.Domain.Game;
 
 namespace DiceMathsters.Domain.Session
@@ -29,8 +30,16 @@ namespace DiceMathsters.Domain.Session
         /// <summary>True when the game continues until the host ends it.</summary>
         public bool IsOpenEnded => RoundCount == null && Duration == null;
 
+        [JsonConstructor]
         private GameLength(int? roundCount, TimeSpan? duration)
         {
+            if (roundCount is < 1)
+                throw new ArgumentOutOfRangeException(nameof(roundCount), "A game needs at least one round.");
+            if (duration is { } d && d <= TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(duration), "Duration must be positive.");
+            if (roundCount != null && duration != null)
+                throw new ArgumentException("A game is limited by rounds or by time, not both.");
+
             RoundCount = roundCount;
             Duration   = duration;
         }

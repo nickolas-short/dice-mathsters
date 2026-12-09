@@ -80,6 +80,144 @@ namespace DiceMathsters.Domain.Session
         }
 
         // ----------------------------------------------------------------
+        //  Snapshots
+        // ----------------------------------------------------------------
+
+        /// <summary>
+        /// Captures the whole session, so it can be stored or sent and later
+        /// rebuilt with <see cref="Restore"/>. Does not apply pending timers
+        /// and does not clear pending events; it only reads.
+        /// </summary>
+        public GameSessionSnapshot ToSnapshot()
+        {
+            ActiveRoundSnapshot? round = null;
+            if (_round != null)
+            {
+                round = new ActiveRoundSnapshot(
+                    _round.Setup,
+                    _round.StartedAt,
+                    _round.TimerEndsAt,
+                    _round.GraceEndsAt,
+                    _round.Participants
+                        .Select(kv => new ParticipantSnapshot(kv.Key, kv.Value.Submissions.ToList(), kv.Value.Finished))
+                        .ToList());
+            }
+
+            return new GameSessionSnapshot(
+                GameSessionSnapshot.CurrentVersion,
+                Settings,
+                State,
+                _players.Select(p => new PlayerSnapshot(p.Id, p.Name, p.HasLeft)).ToList(),
+                _completedRounds.ToList(),
+                _roundNumber,
+                round,
+                _gameStartedAt,
+                _reviewEndsAt,
+                _finishAfterReview,
+                _pendingEvents.ToList());
+        }
+
+        /// <summary>
+        /// Rebuilds a session from a <see cref="ToSnapshot"/> result. Anything
+        /// that fell due while the session was stored (a round timer, say) is
+        /// applied by the next command or <see cref="Tick"/>.
+        /// </summary>
+        /// <param name="snapshot">The stored session.</param>
+        /// <param name="random">Rolls the dice for rounds started from now on.</param>
+        /// <param name="clock">The clock the restored session runs on.</param>
+        /// <exception cref="ArgumentException">Thrown when the snapshot is from an
+        /// unsupported version or is inconsistent (for example a round in progress
+        /// outside <see cref="SessionState.RoundActive"/>).</exception>
+        public static GameSession Restore(GameSessionSnapshot snapshot, IRandomProvider random, IClock clock)
+        {
+            ArgumentNullException.ThrowIfNull(snapshot);
+            ValidateSnapshot(snapshot);
+
+            var session = new GameSession(snapshot.Settings, random, clock)
+            {
+                State = snapshot.State,
+            };
+
+            foreach (var p in snapshot.Players)
+                session._players.Add(new Player(p.Id, p.Name) { HasLeft = p.HasLeft });
+
+            session._completedRounds.AddRange(snapshot.CompletedRounds);
+            session._pendingEvents.AddRange(snapshot.PendingEvents);
+            session._roundNumber       = snapshot.RoundNumber;
+            session._gameStartedAt     = snapshot.GameStartedAt;
+            session._reviewEndsAt      = snapshot.ReviewEndsAt;
+            session._finishAfterReview = snapshot.FinishAfterReview;
+
+            if (snapshot.ActiveRound is { } r)
+            {
+                session._round = new ActiveRound(r.Setup, r.StartedAt, r.TimerEndsAt, r.Participants.Select(p => p.PlayerId))
+                {
+                    GraceEndsAt = r.GraceEndsAt,
+                };
+
+                foreach (var p in r.Participants)
+                {
+                    var state = session._round.Participants[p.PlayerId];
+                    state.Submissions.AddRange(p.Submissions);
+                    state.Finished = p.Finished;
+                }
+            }
+
+            return session;
+        }
+
+        private static void ValidateSnapshot(GameSessionSnapshot s)
+        {
+            if (s.Version != GameSessionSnapshot.CurrentVersion)
+                throw new ArgumentException(
+                    $"Snapshot version {s.Version} is not supported (expected {GameSessionSnapshot.CurrentVersion}).", nameof(s));
+            if (!Enum.IsDefined(s.State))
+                throw new ArgumentException($"Unknown session state {s.State}.", nameof(s));
+
+            // Collections can come back null from hand-written JSON; check before using them.
+            if (s.Settings == null || s.Players == null || s.CompletedRounds == null || s.PendingEvents == null)
+                throw new ArgumentException("Snapshot is missing settings, players, rounds or events.", nameof(s));
+
+            var ids = new HashSet<string>();
+            foreach (var p in s.Players)
+            {
+                if (p == null || string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Name))
+                    throw new ArgumentException("Every player needs an id and a name.", nameof(s));
+                if (!ids.Add(p.Id))
+                    throw new ArgumentException($"Player '{p.Id}' appears more than once.", nameof(s));
+            }
+
+            if (s.RoundNumber < 0)
+                throw new ArgumentException("Round number cannot be negative.", nameof(s));
+            if (s.CompletedRounds.Count > s.RoundNumber)
+                throw new ArgumentException("There are more completed rounds than rounds played.", nameof(s));
+            if ((s.State == SessionState.RoundActive) != (s.ActiveRound != null))
+                throw new ArgumentException("A round in progress must be present exactly when the state is RoundActive.", nameof(s));
+            if (s.State == SessionState.Lobby && (s.RoundNumber != 0 || s.GameStartedAt != null))
+                throw new ArgumentException("A session in the lobby cannot have played rounds.", nameof(s));
+            if (s.State is SessionState.RoundActive or SessionState.RoundReview
+                && (s.RoundNumber < 1 || s.GameStartedAt == null))
+                throw new ArgumentException("A game in progress needs a round number and a start time.", nameof(s));
+
+            if (s.ActiveRound is { } r)
+            {
+                if (r.Setup == null || r.Participants == null)
+                    throw new ArgumentException("The round in progress is missing its setup or participants.", nameof(s));
+
+                var seen = new HashSet<string>();
+                foreach (var p in r.Participants)
+                {
+                    if (p == null || p.Submissions == null || p.Submissions.Any(x => x == null))
+                        throw new ArgumentException("A round participant is incomplete.", nameof(s));
+                    if (!ids.Contains(p.PlayerId))
+                        throw new ArgumentException($"Round participant '{p.PlayerId}' is not a player.", nameof(s));
+                    if (!seen.Add(p.PlayerId))
+                        throw new ArgumentException($"Round participant '{p.PlayerId}' appears more than once.", nameof(s));
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------
         //  Events
         // ----------------------------------------------------------------
 

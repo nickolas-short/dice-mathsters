@@ -10,8 +10,8 @@ Two products share one game core:
 | **Classroom edition** | Blazor web app: Chromebooks for students, web for teachers | Schools, with teacher-run sessions and student progress metrics |
 | **Consumer edition** | Godot (Steam and other platforms) | Players at home, with self-running sessions and basic stats |
 
-> **Status:** Core domain library and game session engine complete. 
-> Networking and UIs are next.
+> **Status:** Core domain library, game session engine and serializable
+> session layer complete. Networking and UIs are next.
 
 ---
 

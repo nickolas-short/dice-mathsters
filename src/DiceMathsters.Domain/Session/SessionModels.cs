@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using DiceMathsters.Domain.Game;
 
 namespace DiceMathsters.Domain.Session
@@ -138,6 +139,20 @@ namespace DiceMathsters.Domain.Session
     /// Something that happened in a session. A transport layer collects these
     /// with <see cref="GameSession.TakeEvents"/> and decides who should see each.
     /// </summary>
+    /// <remarks>
+    /// Serializable with <see cref="SessionJson"/>. Each event carries a
+    /// <c>"type"</c> discriminator, so serialize it as <see cref="SessionEvent"/>
+    /// (not as its concrete type) to keep the discriminator in the JSON.
+    /// </remarks>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+    [JsonDerivedType(typeof(PlayerJoined),    "playerJoined")]
+    [JsonDerivedType(typeof(PlayerLeft),      "playerLeft")]
+    [JsonDerivedType(typeof(RoundStarted),    "roundStarted")]
+    [JsonDerivedType(typeof(PlayerSubmitted), "playerSubmitted")]
+    [JsonDerivedType(typeof(PlayerFinished),  "playerFinished")]
+    [JsonDerivedType(typeof(TargetHit),       "targetHit")]
+    [JsonDerivedType(typeof(RoundEnded),      "roundEnded")]
+    [JsonDerivedType(typeof(GameFinished),    "gameFinished")]
     public abstract record SessionEvent
     {
         // Internal so only the engine (Domain) can define event types;

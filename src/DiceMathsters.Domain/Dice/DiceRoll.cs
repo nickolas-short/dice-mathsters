@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 using DiceMathsters.Domain.Random;
 
 namespace DiceMathsters.Domain.Dice
@@ -15,8 +16,18 @@ namespace DiceMathsters.Domain.Dice
         /// <summary>The value produced by the roll. Always in [1, (int)DiceType].</summary>
         public int Value { get; }
 
+        [JsonConstructor]
         private DiceRoll(DiceType diceType, int value)
         {
+            if (!Enum.IsDefined(diceType))
+                throw new ArgumentOutOfRangeException(nameof(diceType), diceType, "Unknown die type.");
+
+            int faces = (int)diceType;
+            if (value < 1 || value > faces)
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    $"Value {value} is out of range for {diceType} (1–{faces}).");
+
             DiceType = diceType;
             Value    = value;
         }
@@ -42,16 +53,7 @@ namespace DiceMathsters.Domain.Dice
         /// </summary>
         /// <param name="diceType">The type of die.</param>
         /// <param name="value">The face value. Must be in [1, (int)diceType].</param>
-        public static DiceRoll FromValue(DiceType diceType, int value)
-        {
-            int faces = (int)diceType;
-            if (value < 1 || value > faces)
-                throw new ArgumentOutOfRangeException(
-                    nameof(value),
-                    $"Value {value} is out of range for {diceType} (1–{faces}).");
-
-            return new DiceRoll(diceType, value);
-        }
+        public static DiceRoll FromValue(DiceType diceType, int value) => new(diceType, value);
 
         public override string ToString() => $"{DiceType}={Value}";
     }
